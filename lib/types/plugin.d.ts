@@ -19,12 +19,12 @@ export interface Config {
     recentDays: number;
     prices: PriceEntry[];
 }
-export declare const Config: Schema<Schemastery.ObjectS<{
-    enabled: Schema<boolean, boolean>;
-    dataDir: Schema<string, string>;
-    exportDir: Schema<string, string>;
-    topSessions: Schema<number, number>;
-    recentDays: Schema<number, number>;
+export declare const Config: Schema<Schemastery.ObjectS<NoInfer<{
+    enabled: Schema<boolean, boolean, "defined">;
+    dataDir: Schema<string, string, "defined">;
+    exportDir: Schema<string, string, "defined">;
+    topSessions: Schema<number, number, "defined">;
+    recentDays: Schema<number, number, "defined">;
     prices: Schema<({
         id?: string | null | undefined;
         currency?: "CNY" | "EUR" | "USD" | null | undefined;
@@ -38,30 +38,30 @@ export declare const Config: Schema<Schemastery.ObjectS<{
         maxOutputTokens?: number | null | undefined;
         aliases?: string[] | null | undefined;
         note?: string | null | undefined;
-    } & import("@deepseek-ai/cosmokit").Dict)[], Schemastery.ObjectT<{
-        id: Schema<string, string>;
-        currency: Schema<"CNY" | "EUR" | "USD", "CNY" | "EUR" | "USD">;
-        perMillion: Schema<Schemastery.ObjectS<{
-            cacheRead: Schema<number, number>;
-            uncachedInput: Schema<number, number>;
-            output: Schema<number, number>;
-        }>, Schemastery.ObjectT<{
-            cacheRead: Schema<number, number>;
-            uncachedInput: Schema<number, number>;
-            output: Schema<number, number>;
-        }>>;
-        peakMultiplier: Schema<number, number>;
-        contextTokens: Schema<number, number>;
-        maxOutputTokens: Schema<number, number>;
-        aliases: Schema<string[], string[]>;
-        note: Schema<string, string>;
-    }>[]>;
-}>, Schemastery.ObjectT<{
-    enabled: Schema<boolean, boolean>;
-    dataDir: Schema<string, string>;
-    exportDir: Schema<string, string>;
-    topSessions: Schema<number, number>;
-    recentDays: Schema<number, number>;
+    } & import("@deepseek-ai/cosmokit").Dict)[], Schemastery.ObjectT<NoInfer<{
+        id: Schema<string, string, "plain">;
+        currency: Schema<"CNY" | "EUR" | "USD", "CNY" | "EUR" | "USD", "defined">;
+        perMillion: Schema<Schemastery.ObjectS<NoInfer<{
+            cacheRead: Schema<number, number, "plain">;
+            uncachedInput: Schema<number, number, "plain">;
+            output: Schema<number, number, "plain">;
+        }>>, Schemastery.ObjectT<NoInfer<{
+            cacheRead: Schema<number, number, "plain">;
+            uncachedInput: Schema<number, number, "plain">;
+            output: Schema<number, number, "plain">;
+        }>>, "plain">;
+        peakMultiplier: Schema<number, number, "plain">;
+        contextTokens: Schema<number, number, "defined">;
+        maxOutputTokens: Schema<number, number, "defined">;
+        aliases: Schema<string[], string[], "defined">;
+        note: Schema<string, string, "defined">;
+    }>>[], "defined">;
+}>>, Schemastery.ObjectT<NoInfer<{
+    enabled: Schema<boolean, boolean, "defined">;
+    dataDir: Schema<string, string, "defined">;
+    exportDir: Schema<string, string, "defined">;
+    topSessions: Schema<number, number, "defined">;
+    recentDays: Schema<number, number, "defined">;
     prices: Schema<({
         id?: string | null | undefined;
         currency?: "CNY" | "EUR" | "USD" | null | undefined;
@@ -75,24 +75,24 @@ export declare const Config: Schema<Schemastery.ObjectS<{
         maxOutputTokens?: number | null | undefined;
         aliases?: string[] | null | undefined;
         note?: string | null | undefined;
-    } & import("@deepseek-ai/cosmokit").Dict)[], Schemastery.ObjectT<{
-        id: Schema<string, string>;
-        currency: Schema<"CNY" | "EUR" | "USD", "CNY" | "EUR" | "USD">;
-        perMillion: Schema<Schemastery.ObjectS<{
-            cacheRead: Schema<number, number>;
-            uncachedInput: Schema<number, number>;
-            output: Schema<number, number>;
-        }>, Schemastery.ObjectT<{
-            cacheRead: Schema<number, number>;
-            uncachedInput: Schema<number, number>;
-            output: Schema<number, number>;
-        }>>;
-        peakMultiplier: Schema<number, number>;
-        contextTokens: Schema<number, number>;
-        maxOutputTokens: Schema<number, number>;
-        aliases: Schema<string[], string[]>;
-        note: Schema<string, string>;
-    }>[]>;
-}>>;
+    } & import("@deepseek-ai/cosmokit").Dict)[], Schemastery.ObjectT<NoInfer<{
+        id: Schema<string, string, "plain">;
+        currency: Schema<"CNY" | "EUR" | "USD", "CNY" | "EUR" | "USD", "defined">;
+        perMillion: Schema<Schemastery.ObjectS<NoInfer<{
+            cacheRead: Schema<number, number, "plain">;
+            uncachedInput: Schema<number, number, "plain">;
+            output: Schema<number, number, "plain">;
+        }>>, Schemastery.ObjectT<NoInfer<{
+            cacheRead: Schema<number, number, "plain">;
+            uncachedInput: Schema<number, number, "plain">;
+            output: Schema<number, number, "plain">;
+        }>>, "plain">;
+        peakMultiplier: Schema<number, number, "plain">;
+        contextTokens: Schema<number, number, "defined">;
+        maxOutputTokens: Schema<number, number, "defined">;
+        aliases: Schema<string[], string[], "defined">;
+        note: Schema<string, string, "defined">;
+    }>>[], "defined">;
+}>>, "plain">;
 export declare function apply(ctx: Context, config: Config): void;
 //# sourceMappingURL=plugin.d.ts.map
