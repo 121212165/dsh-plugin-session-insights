@@ -42,6 +42,7 @@ export class SidecarStore {
     const records: SessionEventRecord[] = [];
     let skipped = 0;
     if (!existsSync(this.dataDir)) return { records, skipped };
+    if (!statSync(this.dataDir).isDirectory()) throw new Error(`dataDir 不是目录: ${this.dataDir}`);
     for (const name of readdirSync(this.dataDir).filter(validName).sort()) {
       const file = join(this.dataDir, name);
       const cached = this.readFileCached(file);
@@ -54,6 +55,7 @@ export class SidecarStore {
   private readFileCached(file: string): MonthCache {
     try {
       const stat = statSync(file);
+      if (!stat.isFile()) return { mtimeMs: -1, size: -1, records: [], skipped: 0 };
       const prior = this.cache.get(file);
       if (prior && prior.mtimeMs === stat.mtimeMs && prior.size === stat.size) return prior;
       const parsed = parseJsonl(readFileSync(file, 'utf8'));
@@ -61,9 +63,8 @@ export class SidecarStore {
       this.cache.set(file, entry);
       return entry;
     } catch {
-      // vanished mid-read or unreadable: parse deaf (readFileSync throws through)
-      const parsed = parseJsonl(existsSync(file) ? readFileSync(file, 'utf8') : '');
-      return { mtimeMs: -1, size: -1, records: parsed.records, skipped: parsed.skipped };
+      // vanished mid-read or no longer a regular file: degrade to an empty month
+      return { mtimeMs: -1, size: -1, records: [], skipped: 0 };
     }
   }
 }
@@ -76,5 +77,7 @@ function validName(name: string): boolean {
 }
 
 export function expandHome(dir: string): string {
-  return dir.startsWith('~') ? join(homedir(), dir.slice(1)) : dir;
+  if (dir === '~') return homedir();
+  if (dir.startsWith('~/') || dir.startsWith('~\\')) return join(homedir(), dir.slice(2));
+  return dir;
 }

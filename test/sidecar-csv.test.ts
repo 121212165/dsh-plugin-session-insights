@@ -37,3 +37,16 @@ test('csv escapes quotes and keeps unpriced rows with empty cost columns', () =>
   assert.ok(rows[2]!.endsWith(',,1')); // empty cost + currency columns, then turn
   assert.equal(rows[0]!.split(',').length, 13);
 });
+
+test('csv prefixes spreadsheet formula triggers in text cells', () => {
+  const record = parseRecordLine(line)! as SessionEventRecord;
+  const csv = toCsv([
+    { ...record, sessionId: '=1+1' },
+    { ...record, sessionId: '@SUM(A1)', modelId: '+cmd', provider: '-x', currency: 'CNY' },
+  ]);
+  const rows = csv.replace(/^\uFEFF/, '').trimEnd().split('\r\n');
+  assert.ok(rows[1]!.includes("'=1+1"), rows[1]!);
+  assert.ok(rows[2]!.includes("'@SUM(A1)"), rows[2]!);
+  assert.ok(rows[2]!.includes("'+cmd"), rows[2]!);
+  assert.ok(rows[2]!.includes("'-x"), rows[2]!);
+});

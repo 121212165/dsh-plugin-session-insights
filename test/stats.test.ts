@@ -70,3 +70,8 @@ test('mixed currencies split day slices instead of blending', () => {
 test('skipped lines ride along for the report', () => {
   assert.equal(aggregate([record({})], 4).skippedLines, 4);
 });
+
+test('dayBars with recentDays=0 returns no bars instead of every day', () => {
+  const result = aggregate([record({}), record({ day: '2026-09-16', at: '2026-09-16T00:00:00.000Z' })]);
+  assert.deepEqual(dayBars(result.byDay, 0), []);
+});
