@@ -110,29 +110,38 @@ export function apply(ctx: Context, config: Config): void {
     }
   });
 
+  const fsError = (action: string, error: unknown): string =>
+    `${action}：${error instanceof Error ? error.message : String(error)}`;
+
   ctx.commands.register({
     name: 'insights',
     description: '跨会话统计：每日趋势、最贵会话、模型分布',
-    handler: () => {
-      const all = store.readAll();
-      const insights = aggregate(all.records, all.skipped);
-      if (!insights.sessions.length) return { kind: 'success', text: '还没有任何会话记录。' };
-      const bars = dayBars(insights.byDay, config.recentDays)
-        .map((day) => `${day.day}  ${'█'.repeat(Math.max(1, Math.round(day.share * 24)))} ${Math.round(day.tokens / 1000)}k`)
-        .join('\n');
-      const top = insights.topSessions
-        .slice(0, config.topSessions)
-        .map((session, index) => `${index + 1}. ${session.sessionId.slice(0, 8)}…  ${session.events} 次调用 · ${Math.round(session.tokens / 1000)}k tok${session.costMicros > 0 ? ` · ${(session.costMicros / 1e6).toFixed(4)} ${session.currencies.join('/')}` : ''}`)
-        .join('\n');
-      const models = insights.models
-        .slice(0, 8)
-        .map((model) => `${model.modelId.padEnd(28)} ${model.events} 次 · ${Math.round(model.tokens / 1000)}k tok`)
-        .join('\n');
-      const skipNote = insights.skippedLines ? `\n⚠ ${insights.skippedLines} 行损坏被跳过` : '';
-      return {
-        kind: 'success',
-        text: `共 ${insights.sessions.length} 个会话 · ${Math.round(insights.totalTokens / 1000)}k tokens\n\n每日趋势（近 ${config.recentDays} 天）:\n${bars}\n\n最贵会话:\n${top}\n\n模型分布:\n${models}${skipNote}`,
-      };
+    handler: (args?: { rawInput?: string | undefined }) => {
+      const raw = String(args?.rawInput ?? '').trim();
+      if (raw) return { kind: 'error', text: '用法：/insights（不接受参数）' };
+      try {
+        const all = store.readAll();
+        const insights = aggregate(all.records, all.skipped);
+        if (!insights.sessions.length) return { kind: 'success', text: '还没有任何会话记录。' };
+        const bars = dayBars(insights.byDay, config.recentDays)
+          .map((day) => `${day.day}  ${'█'.repeat(Math.max(1, Math.round(day.share * 24)))} ${Math.round(day.tokens / 1000)}k`)
+          .join('\n');
+        const top = insights.topSessions
+          .slice(0, config.topSessions)
+          .map((session, index) => `${index + 1}. ${session.sessionId.slice(0, 8)}…  ${session.events} 次调用 · ${Math.round(session.tokens / 1000)}k tok${session.costMicros > 0 ? ` · ${(session.costMicros / 1e6).toFixed(4)} ${session.currencies.join('/')}` : ''}`)
+          .join('\n');
+        const models = insights.models
+          .slice(0, 8)
+          .map((model) => `${model.modelId.padEnd(28)} ${model.events} 次 · ${Math.round(model.tokens / 1000)}k tok`)
+          .join('\n');
+        const skipNote = insights.skippedLines ? `\n⚠ ${insights.skippedLines} 行损坏被跳过` : '';
+        return {
+          kind: 'success',
+          text: `共 ${insights.sessions.length} 个会话 · ${Math.round(insights.totalTokens / 1000)}k tokens\n\n每日趋势（近 ${config.recentDays} 天）:\n${bars}\n\n最贵会话:\n${top}\n\n模型分布:\n${models}${skipNote}`,
+        };
+      } catch (error) {
+        return { kind: 'error', text: fsError(`读取洞察失败（dataDir: ${store.dataDir}）`, error) };
+      }
     },
   });
 
@@ -142,15 +151,25 @@ export function apply(ctx: Context, config: Config): void {
     input: { hint: '[YYYY-MM]' },
     handler: async ({ rawInput }) => {
       const month = String(rawInput ?? '').trim();
-      if (month && !/^\d{4}-\d{2}$/.test(month)) {
-        return { kind: 'error', text: `月份格式是 YYYY-MM，收到: ${month}` };
+      const validMonth = /^(\d{4})-(\d{2})$/.exec(month);
+      if (month && (!validMonth || Number(validMonth[2]) < 1 || Number(validMonth[2]) > 12)) {
+        return { kind: 'error', text: `月份格式是 YYYY-MM（01-12），收到: ${month}` };
       }
-      const all = store.readAll();
+      let all: ReturnType<SidecarStore['readAll']>;
+      try {
+        all = store.readAll();
+      } catch (error) {
+        return { kind: 'error', text: fsError(`读取洞察失败（dataDir: ${store.dataDir}）`, error) };
+      }
       const records = month ? all.records.filter((record) => record.at.slice(0, 7) === month) : all.records;
       if (!records.length) return { kind: 'error', text: month ? `${month} 没有会话记录。` : '还没有任何会话记录。' };
       const file = join(exportDir, month ? `session-insights-${month}.csv` : 'session-insights.csv');
-      const { writeFileAtomic } = await import('@dsh-family/kit');
-      writeFileAtomic(file, toCsv(records));
+      try {
+        const { writeFileAtomic } = await import('@dsh-family/kit');
+        writeFileAtomic(file, toCsv(records));
+      } catch (error) {
+        return { kind: 'error', text: fsError(`导出 CSV 失败（exportDir: ${exportDir}）`, error) };
+      }
       return { kind: 'success', text: `已导出 ${records.length} 条 -> ${file}` };
     },
   });

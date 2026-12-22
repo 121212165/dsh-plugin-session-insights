@@ -3,7 +3,7 @@
 > 🧩 **dsh 插件家族**（22 件）：总目录 **[dsh-plugin-family](https://github.com/121212165/dsh-plugin-family)** ｜ 明星插件：**[ide-hub](https://github.com/121212165/dsh-plugin-ide-hub)** 跨 IDE 统一管理 · **[task-forge](https://github.com/121212165/dsh-plugin-task-forge)** 跨窗口无损交接 · **[quota](https://github.com/121212165/dsh-plugin-quota)** 实时用量仪表
 
 
-**EN** · Cross-session activity stats: every model call — priced or not — is appended to a monthly JSONL sidecar; `/insights` prints daily trend bars, priciest sessions and model mix, and `/insights-export <YYYY-MM>` writes a BOM+CRLF CSV. The model/provider pair is read from the assistant message's own `source`, **verified against 132 assistant/message events in 20 real persisted sessions**. · 12 `node --test` green · host-side only, no web UI · not live-mounted.
+**EN** · Cross-session activity stats: every model call — priced or not — is appended to a monthly JSONL sidecar; `/insights` prints daily trend bars, priciest sessions and model mix, and `/insights-export <YYYY-MM>` writes a BOM+CRLF CSV. The model/provider pair is read from the assistant message's own `source`, **verified against 132 assistant/message events in 20 real persisted sessions**. · 27 `node --test` green · host-side only, no web UI · live-mounted in an isolated `@deepseek-ai/dsh@0.2.2-rc.1` profile (Round 3 audit).
 
 DeepSeek Harness (dsh) 插件：跨会话活动统计。host 侧把每个会话的每次模型调用累计进按月 JSONL 边车文件，提供 `/insights` 汇总（每日趋势 / 最贵会话 / 模型分布）与 `/insights-export` CSV 导出（支持按月过滤）。
 
@@ -17,7 +17,7 @@ DeepSeek Harness (dsh) 插件：跨会话活动统计。host 侧把每个会话�
 
 ## 安装
 
-三步，实测于 `@deepseek-ai/dsh@0.1.7-alpha.1`（需 `pnpm` 在 PATH 上）：
+三步，安装命令当初实测于 `@deepseek-ai/dsh@0.1.7-alpha.1`（需 `pnpm` 在 PATH 上）；本仓库的隔离 live mount 在 `@deepseek-ai/dsh@0.2.2-rc.1` 上验证：
 
 ```sh
 # ① 装进 profile：dsh plugin 把参数原样转发给 pnpm，git 包会自动跑 prepare 构建 lib/
@@ -60,7 +60,7 @@ dsh plugin --profile web add github:121212165/dsh-plugin-session-insights
 
 - **已验证**：`session/event`（assistant/message usage）、`session/disposed`、`ctx.commands.register`——与 price-aware 相同的事件面；
 - **查证后放弃**：官方 `sidebar.panellist` / `session-query` 跨会话查询 API 在官方仓库文档中未找到插件侧可用的注册路径（`session-query-sqlite` 是 composition 内部包），故跨会话数据走自己的 JSONL 边车而不是读 harness 会话库。**本插件看不到它安装之前的历史会话**，从安装那一刻开始累计。
-- **未验证**：未在运行中的 dsh 里 live mount。
+- **live mount 已验证（隔离 profile，`@deepseek-ai/dsh@0.2.2-rc.1`）**：`/insights`、`/insights-export [YYYY-MM]` 随 `assistant/message` 落盘并汇总；`dataDir` 被文件占用、月份文件位置被目录占用、`exportDir` 不可写均返回命令错误而不抛原始异常。
 
 ## 已知边界
 

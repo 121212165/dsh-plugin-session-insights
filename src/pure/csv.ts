@@ -16,7 +16,10 @@ const HEADER = [
 ] as const;
 
 function csvField(value: string): string {
-  return /[",\r\n]/.test(value) ? `"${value.replace(/"/g, '""')}"` : value;
+  // Spreadsheet formula injection guard: text cells beginning with a formula
+  // trigger are prefixed with a single quote before RFC 4180 quoting.
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 }
 
 export function toCsv(records: SessionEventRecord[]): string {

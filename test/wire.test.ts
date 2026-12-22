@@ -7,7 +7,7 @@
  * @module test/wire
  */
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readdirSync, readFileSync, appendFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync, readFileSync, appendFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, test } from 'node:test';
@@ -134,6 +134,50 @@ test('insights-export writes a CSV and rejects bad month shapes', async () => {
   const files = readdirSync(f.exportDir);
   assert.equal(files.length, 1);
   assert.ok(files[0]!.endsWith('.csv'), `csv written: ${files}`);
+});
+
+test('insights rejects trailing arguments instead of silently ignoring them', async () => {
+  const f = fixture();
+  await mount(f);
+  const result = await run(f, 'insights', 'foo');
+  assert.equal(result.kind, 'error');
+  assert.ok(result.text.includes('不接受参数'), result.text);
+});
+
+test('insights-export rejects impossible month numbers', async () => {
+  const f = fixture();
+  await mount(f);
+  emitUsage(f, 'sess-eeee', 'deepseek-v4-pro');
+  for (const month of ['2026-13', '2026-00', '0000-99']) {
+    const result = await run(f, 'insights-export', month);
+    assert.equal(result.kind, 'error', month);
+    assert.ok(result.text.includes('YYYY-MM'), `${month}: ${result.text}`);
+  }
+});
+
+test('blocked dataDir is reported as a clean command error, not ENOTDIR', async () => {
+  const f = fixture();
+  const notDir = join(f.dataDir, 'data-is-a-file');
+  writeFileSync(notDir, 'blocked', 'utf8');
+  await mount(f, { dataDir: notDir });
+  const report = await run(f, 'insights');
+  assert.equal(report.kind, 'error');
+  assert.ok(report.text.includes('读取洞察失败'), report.text);
+  assert.ok(!report.text.includes('ENOTDIR'), report.text);
+  const exported = await run(f, 'insights-export');
+  assert.equal(exported.kind, 'error');
+  assert.ok(exported.text.includes('读取洞察失败'), exported.text);
+});
+
+test('blocked exportDir is reported as a clean command error, not EEXIST', async () => {
+  const f = fixture();
+  const notDir = join(f.exportDir, 'export-target-is-a-file');
+  writeFileSync(notDir, 'blocked', 'utf8');
+  await mount(f, { exportDir: notDir });
+  emitUsage(f, 'sess-ffff', 'deepseek-v4-pro');
+  const exported = await run(f, 'insights-export');
+  assert.equal(exported.kind, 'error');
+  assert.ok(exported.text.includes('导出 CSV 失败'), exported.text);
 });
 
 test('disabled config mounts nothing', async () => {
