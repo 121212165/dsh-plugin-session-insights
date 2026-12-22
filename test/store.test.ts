@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdtempSync, rmSync, writeFileSync, existsSync, readFileSync, mkdirSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { SidecarStore } from '../src/sidecar-store.ts';
+import { SidecarStore, expandHome } from '../src/sidecar-store.ts';
 import { aggregate } from '../src/pure/stats.ts';
 
 const record = {
@@ -44,6 +44,30 @@ test('a missing directory reads empty; impossible-month files are ignored', () =
 test('~ expands to home', () => {
   const store = new SidecarStore('~/.dsh/session-insights');
   assert.ok(!store.dataDir.startsWith('~'));
+  assert.equal(expandHome('~'), homedir());
+  assert.equal(expandHome('~foo'), '~foo');
+  assert.equal(expandHome('~foo/bar'), '~foo/bar');
+  assert.ok(expandHome('~\\foo').endsWith('foo'));
+});
+
+test('a dataDir occupied by a file throws a clear error instead of ENOTDIR', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'insights-'));
+  const file = join(dir, 'data-is-a-file');
+  writeFileSync(file, 'x', 'utf8');
+  const store = new SidecarStore(file);
+  assert.throws(() => store.readAll(), /dataDir 不是目录/);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('a directory entry named like a month file is ignored, not read as EISDIR', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'insights-'));
+  const store = new SidecarStore(dir);
+  store.append({ ...record });
+  mkdirSync(join(dir, 'insights-2026-12.jsonl'));
+  const all = store.readAll();
+  assert.equal(all.records.length, 1);
+  assert.equal(all.skipped, 0);
+  rmSync(dir, { recursive: true, force: true });
 });
 
 test('the mtime cache serves repeats without re-parse and never hides a fresh append', () => {

@@ -137,7 +137,7 @@ export function aggregate(records: SessionEventRecord[], skippedLines = 0): Insi
 
 /** Bars are computed, not styled: the host only ships numbers, the client decides pixels. */
 export function dayBars(byDay: DaySlice[], recentDays: number): { day: string; tokens: number; share: number }[] {
-  const recent = byDay.slice(-recentDays);
+  const recent = recentDays > 0 ? byDay.slice(-recentDays) : [];
   const peak = Math.max(1, ...recent.map((day) => day.tokens));
   return recent.map((day) => ({ day: day.day, tokens: day.tokens, share: day.tokens / peak }));
 }
